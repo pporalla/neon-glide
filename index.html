@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Neon Glide - Finger Tracking Arcade Game</title>
+  <meta name="description" content="A real-time, low-latency finger tracking space voyage game powered by MediaPipe and HTML5 Canvas.">
+  <link rel="stylesheet" href="./index.css">
+  
+  <!-- MediaPipe Hands CDN dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+</head>
+<body>
+
+  <div id="app-container">
+    <!-- Hidden webcam video element used by HandTracker -->
+    <video id="webcam-feed" playsinline muted></video>
+
+    <!-- Main HTML5 game canvas -->
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Screen A: Loader overlay -->
+    <div id="loading-overlay" class="ui-screen">
+      <div class="panel">
+        <div class="loader-spinner"></div>
+        <h2>BOOTING NEON CORE</h2>
+        <p style="color: #668; font-size: 0.9rem;">Loading MediaPipe Hand models & checking webcams...</p>
+      </div>
+    </div>
+
+    <!-- Screen B: Main Menu -->
+    <div id="menu-screen" class="ui-screen hidden">
+      <div class="panel">
+        <h1>NEON GLIDE</h1>
+        <div class="subtitle">Finger Tracking Arcade</div>
+        
+        <div class="score-summary" style="margin-top: 10px; margin-bottom: 25px;">
+          <p>SYSTEM HIGH SCORE</p>
+          <h3 id="menu-high-score">0</h3>
+        </div>
+
+        <button id="btn-play" class="btn">START GAME</button>
+        <button id="btn-settings" class="btn btn-secondary">SETTINGS</button>
+
+        <p class="instructions-text">
+          Control the ship using your <strong>index finger</strong> in front of the camera.<br>
+          Avoid red hazards. Collect green crystals & golden powerups.
+        </p>
+      </div>
+    </div>
+
+    <!-- Screen C: Settings Menu -->
+    <div id="settings-screen" class="ui-screen hidden">
+      <div class="panel" style="max-height: 90vh; overflow-y: auto;">
+        <h2>SETTINGS</h2>
+        
+        <div class="settings-grid">
+          <!-- Active webcam selector -->
+          <div class="setting-row">
+            <label for="camera-select">Webcam Source</label>
+            <select id="camera-select">
+              <option>Searching...</option>
+            </select>
+          </div>
+
+          <!-- Control method fallback -->
+          <div class="setting-row">
+            <label for="control-select">Control Method</label>
+            <select id="control-select">
+              <option value="FINGER" selected>Index Finger Tracking</option>
+              <option value="MOUSE">Mouse / Touch Fallback</option>
+            </select>
+          </div>
+
+          <!-- Filter method selection -->
+          <div class="setting-row">
+            <label for="filter-select">Jitter Filter</label>
+            <select id="filter-select">
+              <option value="KALMAN" selected>2D Kalman Filter (Responsive)</option>
+              <option value="EMA">Dynamic Exponential (Ultra-Smooth)</option>
+            </select>
+          </div>
+
+          <!-- Camera Mirroring Toggle -->
+          <div class="setting-row toggle-row">
+            <label for="mirror-toggle">Mirror Camera Feed</label>
+            <label class="checkbox-switch">
+              <input type="checkbox" id="mirror-toggle" checked>
+              <span class="slider-toggle"></span>
+            </label>
+          </div>
+
+          <!-- Master Volume Slider -->
+          <div class="setting-row">
+            <label>Master Volume</label>
+            <div class="slider-container">
+              <input type="range" id="volume-master" min="0" max="1" step="0.05" value="0.6">
+              <span id="val-master" class="slider-val">60%</span>
+            </div>
+          </div>
+
+          <!-- BGM Volume Slider -->
+          <div class="setting-row">
+            <label>Music Volume</label>
+            <div class="slider-container">
+              <input type="range" id="volume-bgm" min="0" max="1" step="0.05" value="0.3">
+              <span id="val-bgm" class="slider-val">30%</span>
+            </div>
+          </div>
+
+          <!-- SFX Volume Slider -->
+          <div class="setting-row">
+            <label>SFX Volume</label>
+            <div class="slider-container">
+              <input type="range" id="volume-sfx" min="0" max="1" step="0.05" value="0.7">
+              <span id="val-sfx" class="slider-val">70%</span>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-close-settings" class="btn">BACK TO MENU</button>
+      </div>
+    </div>
+
+    <!-- Screen D: Pause Menu -->
+    <div id="pause-screen" class="ui-screen hidden">
+      <div class="panel">
+        <h2>GAME PAUSED</h2>
+        <button id="btn-resume" class="btn">RESUME GAME</button>
+        <button id="btn-pause-restart" class="btn btn-secondary">RESTART</button>
+        <button id="btn-pause-quit" class="btn btn-secondary">QUIT TO MENU</button>
+      </div>
+    </div>
+
+    <!-- Screen E: Game Over -->
+    <div id="gameover-screen" class="ui-screen hidden">
+      <div class="panel">
+        <h2>GAME OVER</h2>
+        <div class="score-summary">
+          <p>FINAL SCORE</p>
+          <h3 id="go-score">0</h3>
+          <p class="high-score-notif hidden" id="new-high-score-tag">NEW RECORD DETECTED!</p>
+        </div>
+        <p style="margin-bottom: 25px; color: #888;">High score: <strong id="go-high-score">0</strong></p>
+        
+        <button id="btn-go-restart" class="btn">PLAY AGAIN</button>
+        <button id="btn-go-quit" class="btn btn-secondary">QUIT TO MENU</button>
+      </div>
+    </div>
+
+    <!-- Screen F: Game HUD (overlays active gameplay) -->
+    <div id="game-hud" class="hidden">
+      <div class="hud-header">
+        <!-- Shield/Integrity indicator -->
+        <div class="hud-panel">
+          <span class="score-label">CORE INTEGRITY</span>
+          <div class="health-bar-container">
+            <div id="health-fill"></div>
+          </div>
+        </div>
+
+        <!-- Combo Multiplier Badge -->
+        <div class="hud-center">
+          <div id="hud-combo" class="combo-badge">1X COMBO</div>
+        </div>
+
+        <!-- Score & Level indicator + Pause Button -->
+        <div style="display: flex; gap: 15px; align-items: center;">
+          <div class="hud-panel" style="text-align: right; min-width: 120px;">
+            <span class="score-label" id="hud-level-label">LEVEL <span id="hud-level">1</span></span>
+            <span id="hud-score" class="score-val">0</span>
+          </div>
+          
+          <button id="btn-hud-pause" class="hud-btn">PAUSE</button>
+        </div>
+      </div>
+
+      <!-- Active powerup countdown listing -->
+      <div id="buffs-container" class="buffs-container"></div>
+    </div>
+
+    <!-- Screen G: Large Countdowns overlay -->
+    <div id="countdown-screen">3</div>
+  </div>
+
+  <!-- Game boot script -->
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
