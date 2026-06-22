@@ -1,106 +1,119 @@
-# Neon Glide - Finger Tracking Arcade Game
+# 🎮 Neon Glide - Finger Tracking Arcade Game
 
-**Neon Glide** is a production-ready, real-time arcade game controlled entirely using the player's index finger through their webcam. The application uses MediaPipe Hands to capture hand gestures, process coordinate data via low-latency noise reduction filters (Kalman/EMA), and render interactive glowing neon graphics on a HTML5 Canvas at 60+ FPS.
-
-No external framework or asset dependencies are required. All sound effects and background music tracks are synthesized procedurally in real-time using the browser's Web Audio API.
+### 🚀 Play the Game Live: [neonglidegame.netlify.app](https://neonglidegame.netlify.app)
 
 ---
 
-## ⚡ Tech Stack & Performance Architecture
+## 🌟 What is Neon Glide?
 
-- **Frontend**: Vanilla HTML5, CSS3 (Glassmorphism + Keyframe animations), modern ES6+ Javascript.
-- **Computer Vision**: MediaPipe Hands (loaded via jsDelivr CDN).
-- **Rendering**: 2D HTML5 Canvas scaled dynamically for High-DPI/Retina displays, rendering offscreen sprite sheets for glows and stars.
-- **Sound**: Procedural audio synthesizer (Web Audio API Oscillators, Custom Noise Buffers, and BiQuad Filters).
-- **Object Pooling**: Pre-allocated structures for all hazards (asteroids, seeker missiles, mines), energy crystals, powerup tokens, and particles to achieve zero-allocation frames and prevent garbage collection spikes.
-- **Non-blocking CV Threads**: Camera frame tracking is decoupled from rendering. The main game loop updates physics and ticks frames at 60-120Hz while MediaPipe analyzes webcam feeds asynchronously at 30Hz, eliminating lag.
+**Neon Glide** is a fast-paced, retro-neon arcade game that runs directly in your web browser. But here is the catch: **you don't need a keyboard, mouse, or controller to play it!** 
 
----
+Instead, it uses your device's webcam to track your **index finger** in real-time. By moving your finger in front of the camera, you guide your spacecraft through a dangerous cosmic field, dodging red hazards, collecting energy crystals, and harnessing powerful upgrades.
 
-## 🚀 Quick Start & Installation
-
-Ensure you have [Node.js](https://nodejs.org/) installed, then follow these steps:
-
-1. **Install Dependencies**:
-   ```bash
-   npm install
-   ```
-
-2. **Start Local Development Server**:
-   ```bash
-   npm run dev
-   ```
-   *Note: Vite will automatically launch a server, typically hosted on `http://localhost:5173`. The server is configured with `--host` to allow mobile/tablet devices on the same Wi-Fi network to connect via your local IP.*
-
-3. **Build for Production**:
-   ```bash
-   npm run build
-   ```
-
-4. **Preview Production Build**:
-   ```bash
-   npm run preview
-   ```
+Under the hood, the game uses advanced machine learning (computer vision) to track hand coordinates, math filters to smooth out hand jitters, and a real-time sound synthesizer to generate retro 8-bit sound effects dynamically.
 
 ---
 
-## 🎮 Gameplay & Power-ups
+## 🎮 How to Play
 
-Use your **index finger** (or mouse/trackpad fallback) to glide the player spacecraft across the screen.
+### 1. 🎥 Calibration Setup
+To get the best tracking experience:
+* **Position yourself**: Sit about **1.5 to 3 feet** away from your webcam.
+* **Good Lighting**: Ensure your room is moderately lit. If the background is too bright (like a window behind you), the camera might only see your silhouette.
+* **Show your index finger**: Hold your hand up and point your index finger vertically. Fold your other fingers down so the system can lock onto your fingertip easily.
 
-### Objective
-Avoid collision with falling hazards while collecting energy items. Keep building your combo multiplier by picking up crystals in quick succession without taking damage!
-
-### Power-ups
-- 🛡️ **Shield (S)**: Grants absolute invincibility for 7 seconds. Outward blue bubble deflects incoming hazards.
-- 🧲 **Magnet (M)**: Pulls all nearby crystals and multiplier stars toward the ship using simulated gravitational pull for 8 seconds.
-- 🌀 **Time Warp (W)**: Slows all obstacle movement velocities down to 38% for 6 seconds, while the player moves at normal speeds.
-- 💥 **Nova Pulse (P)**: Triggers an instant shockwave clearing all hazards currently on the screen, awarding immediate scores.
-
----
-
-## 🛠️ Calibration & Optimization Guide
-
-To achieve the targeted **<30ms tracking latency** and stable **60+ FPS**:
-
-### 1. Optimal Physical Setup
-- **Lighting**: Ensure moderate, even lighting. Strong backlighting (like sitting directly in front of a window) makes hand silhouettes hard for MediaPipe to segment.
-- **Hand Placement**: Hold your hand 1.5 to 3 feet (0.5m to 1m) away from the camera. Keep your index finger pointing vertically or clearly distinguished from other folded fingers.
-- **Camera Frame Rate**: Ensure your camera supports at least 30 FPS. Standard webcams usually lock exposure times in low light, dropping feed capture rates to 15 FPS. Turn on a light if you experience tracking lag.
-
-### 2. Software Configuration Settings (`src/config/gameConfig.js`)
-- **Model Complexity**: Set `modelComplexity: 0` for lower cpu/memory overhead on laptops or mobile phones, or `1` (default) for maximum accuracy on standard desktop systems.
-- **Resolution**: Camera feeds are captured at a balanced `640x480` to minimize neural net processing times, while rendering happens at full display resolution.
-- **Filters**: Choose between:
-  - **2D Kalman Filter** (Default): Predicts physical coordinates using a state-space model. Best balance of speed and responsiveness.
-  - **Dynamic Exponential Smoothing**: Scales alpha smoothing based on hand swipe velocities. Completely eliminates jitter when hand is stationary, and minimizes latency during fast movements.
+### 2. 🕹️ Controls
+* **Move**: Glide your index finger left, right, up, and down. The ship will smoothly slide and follow your finger.
+* **Fallback Mode**: If you don't have a webcam or want to test controls, open **Settings** in the main menu and switch the control method to **Mouse / Touch**. The ship will snap directly to your cursor.
+* **Pause**: Click the **PAUSE** button in the HUD or press the **`Esc`** or **`P`** key on your keyboard.
+* **Debug Console**: Press the **`D`** key on your keyboard to toggle a developer diagnostics screen.
 
 ---
 
-## 🔍 Debug Mode
+## 💎 Game Elements & Scoring
 
-Toggle Debug Mode by pressing the **`D` key** during gameplay. The diagnostic overlay displays:
-- Real-time **FPS** & **Frame Processing Latency** (ms).
-- Active entity counts vs. Object pool capacities.
-- MediaPipe **Tracking Confidence** (percentage).
-- Raw unscaled camera coordinates.
-- **Yellow collision boundaries** around active entities for collision bounding box verification.
+Avoid collision with red hazards. Collect crystals to score and build multipliers!
+
+| Item | Name | Color | What It Does | Points / Effect |
+| :--- | :--- | :--- | :--- | :--- |
+| 🟢 | **Energy Crystal** | Green/Mint | Standard score item. | **+10 points** (multiplied by your current combo) |
+| 🛡️ | **Shield (S)** | Neon Cyan | Wraps your ship in a forcefield. | **Invincibility for 7 seconds** + restores **+25% Health** |
+| 🧲 | **Magnet (M)** | Neon Magenta | Magnetizes items toward you. | Pulls all crystals and multipliers automatically for **8 seconds** |
+| 🌀 | **Time Warp (W)** | Neon Yellow | Slows down time. | Obstacle movements and spawning rates slow down to **38% speed for 6 seconds** |
+| 💥 | **Nova Pulse (P)** | Neon Red | Instant screen shockwave. | **Clears all obstacles** on screen and awards bonus points |
+| 🌟 | **Multiplier (+)** | Gold/Yellow | Increases score multiplier. | Increments **Combo Multiplier** (up to 10X) + **+20 points** bonus |
+| 🔴 | **Asteroid** | Bright Red | Falling hazard. | Decreases your Core Integrity (Health) based on its size |
+| 🚀 | **Seeker Missile** | Red/Pink | Homing hazard. | Actively steers and chases your ship. Stops homing once dodged |
+| 💥 | **Floating Mine** | Orange | Slow-floating hazard. | Large hazard area; causes high damage upon collision |
 
 ---
 
-## ❓ Troubleshooting
+## 🛠️ Step-by-Step Installation for Beginners
 
-### 1. Camera access denied or "No camera found"
-- Modern browsers require **localhost** or **HTTPS** secure contexts to request webcam permissions. Vite dev server runs on `localhost` by default which is allowed.
-- Check browser privacy permission bars to ensure the webcam isn't locked.
-- If using multiple cams, open **Settings** in the main menu to choose your webcam source from the dropdown.
+If you want to run this project locally on your computer, follow this step-by-step guide.
 
-### 2. High latency or input delay
-- Ensure you aren't running heavy background processes or GPU-bound apps.
-- Toggle **Control Method** in settings to **Mouse Fallback** to test if the delay is caused by MediaPipe hand processing on your system or the rendering thread.
-- If using an external monitor on a laptop, ensure the browser is running on the dedicated GPU rather than integrated graphics.
+### Prerequisites (Things you need installed first)
+1. **Node.js**: Node.js is a runtime environment that allows you to run Javascript on your computer. Download and install it from [nodejs.org](https://nodejs.org/). (Choose the LTS version).
+2. **A Code Editor**: We recommend [Visual Studio Code](https://code.visualstudio.com/), which is free and beginner-friendly.
 
-### 3. Finger position jitters
-- Ensure your hand is fully in the camera frame.
-- Adjust the **Jitter Filter** option in settings.
-- Avoid loose clothing or busy background patterns (like fans or plants) which can throw off hand landmark detection.
+### Steps to Run the Project
+
+#### Step 1: Clone or download the code
+Download the project files to a folder on your computer.
+
+#### Step 2: Open terminal in the project folder
+* **On Windows**: Open VS Code, select **File -> Open Folder...** and choose the `MCP` project folder. Then, open the built-in terminal by pressing ``Ctrl + ` `` (control + backtick) or selecting **Terminal -> New Terminal** from the top menu.
+* **On Mac**: Open Terminal, type `cd ` and drag the project folder from Finder into the terminal window, then press Enter.
+
+#### Step 3: Install project packages
+Type the following command in your terminal and press Enter:
+```bash
+npm install
+```
+*This reads the `package.json` file and downloads the necessary developer tools (like Vite) into a folder named `node_modules`.*
+
+#### Step 4: Run the development server
+Start the game server by running:
+```bash
+npm run dev
+```
+You will see output similar to this:
+```
+  VITE v5.4.21  ready in 534 ms
+
+  ➜  Local:   http://localhost:5173/
+  ➜  Network: http://192.168.31.171:5173/
+```
+Ctrl+Click the **Local** link (`http://localhost:5173`) to open the game in your browser and start playing!
+
+---
+
+## 🧠 How it Works (Under the Hood)
+
+For beginners interested in the technology stack, here is how the core systems work:
+
+### 1. The Rendering Engine (HTML5 Canvas)
+Everything you see—the grid background scrolling, the spaceship, the particles, and the asteroids—is drawn frame-by-frame on a `<canvas>` element at 60 frames per second. It uses high-performance offscreen buffering to draw glows and complex shapes once and "stamp" them, preventing game lag.
+
+### 2. Hand Tracking (MediaPipe Hands)
+MediaPipe is a pre-trained machine learning model created by Google. It analyzes your webcam frames, locates your hand, and extracts 21 coordinates (landmarks). Landmark **8** is the tip of your index finger. The game reads this coordinate and translates it into canvas pixels.
+
+### 3. Jitter Filtering (Kalman Filter)
+Webcams and neural network detections can be noisy, making your finger position jump around slightly even if you hold it still. To fix this, the game runs your finger coordinates through a **2D Kalman Filter**. It estimates where your finger is moving based on its velocity and filters out the shaky noise, making the spaceship fly smoothly.
+
+### 4. Audio Synthesizer (Web Audio API)
+Instead of loading large audio files (.mp3) over the internet, all sounds are synthesized from scratch in real-time. The game creates electronic wave sounds (sine, triangle, square waves) and modulates their pitch, volume, and filter cutoff frequencies dynamically (e.g., sweeping pitch up for crystals, generating white noise for explosions).
+
+---
+
+## ❓ Frequently Asked Questions & Troubleshooting
+
+#### Q: The game says "Webcam connection failed" or doesn't request camera permission.
+* **Answer**: Web browsers only allow webcam access in secure contexts. When running locally, this is `http://localhost:5173/`. If you deploy it, it **must** use HTTPS (which Netlify provides automatically). Check your browser's address bar to make sure camera access isn't blocked.
+
+#### Q: The game feels laggy or the ship reacts slowly to my movement.
+* **Answer 1**: Make sure your room is bright enough. In dark rooms, webcams slow down their capture rate to let in light, which drops the tracking refresh rate.
+* **Answer 2**: Go into **Settings** in the game menu and try changing the **Jitter Filter** or lower the **Webcam Resolution** options.
+
+#### Q: My hand is in view, but the ship is not moving.
+* **Answer**: Ensure your index finger is held upright and clearly visible. Hold your hand about 2 feet away from the lens. If your webcam is picking up busy patterns behind you (like a fan, curtains, or plants), it can confuse the tracking model.
